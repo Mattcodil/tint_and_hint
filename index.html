@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رنگ و اشاره</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Unbounded:wght@500;700&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a single column phone app; the 30x16 color grid is the only loud element, everything around it is quiet ink on paper. */
+:root{
+  --paper:#eceff4;
+  --card:#ffffff;
+  --ink:#15171e;
+  --mute:#68707f;
+  --line:#d6dae3;
+  --bad:#b3261e;
+  --display:'Lalezar','Unbounded',system-ui,sans-serif;
+  --body:'Vazirmatn',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#111219;--card:#1a1c26;--ink:#f1f2f7;--mute:#98a0b3;--line:#2b2e3c;--bad:#ff8a80;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111219;--card:#1a1c26;--ink:#f1f2f7;--mute:#98a0b3;--line:#2b2e3c;--bad:#ff8a80;color-scheme:dark;
+}
+:root[lang="en"]{--display:'Unbounded','Lalezar',system-ui,sans-serif}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+#app{max-width:540px;margin:0 auto;padding:0 16px 24px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--display);font-weight:400;text-wrap:balance}
+:root[lang="en"] h1,:root[lang="en"] h2{font-weight:700}
+.mute{color:var(--mute)}
+.err{color:var(--bad);min-height:1.5em;font-size:14px}
+bdi{unicode-bidi:isolate}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0 10px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:20px;line-height:1}
+:root[lang="en"] .brand{font-size:15px;font-weight:700}
+.strip{display:flex;border-radius:5px;overflow:hidden;height:20px}
+.strip i{display:block;width:6px}
+.tools{display:flex;gap:6px}
+.chip{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;touch-action:manipulation}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible,.pad button:focus-visible,.cell:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* buttons */
+.btn{font:inherit;font-weight:800;font-size:16px;min-height:48px;padding:10px 20px;border-radius:14px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.big{width:100%;min-height:56px;font-size:18px}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+
+.stack{display:grid;gap:14px}
+.center{display:grid;gap:14px;justify-items:center;text-align:center;padding:36px 0 12px}
+
+/* the board */
+.scroller{position:relative;overflow:auto;border-radius:14px;max-height:62vh;background:var(--card);border:1px solid var(--line);touch-action:pan-x pan-y}
+.board{display:grid;grid-template-columns:16px repeat(30,minmax(0,1fr));width:100%;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.board.zoomed{width:1036px}
+.board.bare{grid-template-columns:repeat(30,minmax(0,1fr));border-radius:14px;overflow:hidden}
+.board.bare .cl,.board.bare .rl{display:none}
+.boardbox{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.cl{font-size:max(7px,1.9cqw);text-align:center;line-height:1;padding:3px 0;color:var(--mute);font-variant-numeric:tabular-nums}
+.rl{display:grid;place-items:center;font-size:max(7px,2.1cqw);color:var(--mute)}
+.board:not(.zoomed) .cl:not(.k5){visibility:hidden}
+.cell{position:relative;aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+.cell.sel{z-index:4;box-shadow:0 0 0 max(1.5px,.3cqw) #fff,0 0 0 max(3px,.65cqw) #000}
+.cell.tgt{z-index:4;box-shadow:0 0 0 max(1.5px,.3cqw) #fff,0 0 0 max(3px,.65cqw) #000}
+.cell.dim::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.8;z-index:1}
+.mk{position:absolute;inset:-14%;border-radius:50%;display:grid;place-items:center;z-index:3;font-weight:800;font-size:max(6px,1.7cqw);line-height:1;border:max(1px,.3cqw) solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none;font-family:var(--body)}
+.mk.m1{background:#111;color:#fff}
+.mk.m2{background:#fff;color:#111;border-color:#111;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+@media (prefers-reduced-motion:no-preference){
+  .cell.tgt.pulse{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+}
+
+/* hero / setup */
+.hero{position:relative;margin-bottom:6px}
+.hero .tag{position:absolute;inset-inline:10px;bottom:10px;background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+h1.title{font-size:44px;line-height:1.1;margin-top:14px}
+:root[lang="en"] h1.title{font-size:34px}
+.lede{color:var(--mute);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.card h3{font-size:15px;font-weight:800}
+.prow{display:flex;align-items:center;gap:10px}
+.pn,.disc{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#111;color:#fff;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);font-weight:800;font-size:15px}
+.disc{width:44px;height:44px;font-size:19px}
+input[type="text"]{font:inherit;font-size:16px;width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+input[type="text"]::placeholder{color:var(--mute)}
+.prow input{flex:1;min-width:0}
+.icon{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:20px;cursor:pointer;touch-action:manipulation}
+.icon:disabled{opacity:.3;cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.stepper .ctl{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+details.rules{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+details.rules summary{font-weight:800;cursor:pointer}
+details.rules ol{margin:10px 0 0;padding-inline-start:20px;display:grid;gap:8px;color:var(--mute);font-size:15px}
+
+/* in game */
+.who{display:flex;align-items:center;gap:12px;padding-top:6px}
+.who h2{font-size:28px;line-height:1.15}
+:root[lang="en"] .who h2{font-size:22px}
+.bigname{font-size:40px;line-height:1.15}
+:root[lang="en"] .bigname{font-size:30px}
+.kicker{color:var(--mute);font-weight:600}
+.swatch{height:120px;border-radius:16px;display:grid;place-items:center;border:1px solid var(--line)}
+.coord{font-family:var(--display);font-size:26px;background:var(--card);color:var(--ink);padding:2px 16px;border-radius:10px;line-height:1.4}
+:root[lang="en"] .coord{font-size:20px;font-weight:700}
+.clues{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.clues div{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.clues .mute{font-size:13px}
+.clues b{font-family:var(--display);font-weight:400;font-size:26px;line-height:1.3}
+:root[lang="en"] .clues b{font-size:19px;font-weight:700}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar p{font-size:14px}
+.picker{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:96px}
+.readout{display:flex;align-items:center;gap:12px;min-width:0}
+.readout>div{display:grid;line-height:1.3}
+.sw{flex:none;width:52px;height:52px;border-radius:12px;border:1px solid var(--line)}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px}
+.pad button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;font-size:20px;cursor:pointer;touch-action:manipulation}
+.pad button:disabled{opacity:.35}
+.pad button[data-d="u"]{grid-column:2}
+.dock{position:sticky;bottom:0;padding:14px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--paper) 35%)}
+
+/* results */
+.table{display:grid;gap:8px}
+.trow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.trow .nm{display:grid;line-height:1.35;min-width:0}
+.trow .nm b{overflow-wrap:anywhere}
+.trow .nm small{color:var(--mute);font-size:12.5px}
+.gain{font-weight:800;font-variant-numeric:tabular-nums;min-width:2.2em;text-align:center}
+.tot{font-family:var(--display);font-size:24px;min-width:1.8em;text-align:center;font-variant-numeric:tabular-nums}
+:root[lang="en"] .tot{font-size:18px;font-weight:700}
+.trow.win{border:2px solid var(--ink)}
+.cuetag{font-size:12px;font-weight:800;border:1px solid var(--mute);color:var(--mute);border-radius:999px;padding:0 8px;margin-inline-start:6px}
+.legend{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const COLS = 30, ROWS = 16;
+
+const T = {
+  fa: {
+    title:'رنگ و اشاره', lang:'English', quit:'بازی جدید',
+    quitAsk:'بازی فعلی رها شود؟', yes:'بله، رها کن', no:'ادامه بازی',
+    tag:'۴۸۰ رنگ، یک کلمه، یک حدس.',
+    lede:'یک رنگ مخفی انتخاب می‌شود. اشاره‌دهنده با چند کلمه آن را توصیف می‌کند و بقیه باید روی صفحه پیدایش کنند.',
+    players:'بازیکنان', player:'بازیکن', addPlayer:'افزودن بازیکن', remove:'حذف',
+    rounds:'تعداد نوبت اشاره‌دهندگی برای هر نفر', minPlayers:'حداقل ۳ بازیکن لازم است.',
+    start:'شروع بازی', how:'قوانین بازی',
+    r1:'در هر نوبت یک نفر اشاره‌دهنده است و یک رنگ مخفی از صفحه می‌بیند.',
+    r2:'او یک اشارهٔ یک‌کلمه‌ای می‌گوید (اسم رنگ ممنوع). بقیه به‌نوبت یک مارکر روی صفحه می‌گذارند.',
+    r3:'بعد اشاره‌دهنده یک اشارهٔ حداکثر دو‌کلمه‌ای می‌دهد و همه مارکر دوم را می‌گذارند.',
+    r4:'امتیاز حدس: خانهٔ دقیق ۳، خانهٔ مجاور ۲، با یک خانه فاصله ۱. اشاره‌دهنده برای هر مارکر مجاور رنگ مخفی یک امتیاز می‌گیرد (حداکثر ۳).',
+    r5:'گوشی را دست‌به‌دست بدهید و صفحه را به بقیه نشان ندهید.',
+    passTo:'گوشی را بده به', imName:'من {name} هستم', turnOf:'نوبت {i} از {n}',
+    roleCue:'اشاره‌دهنده · اشارهٔ اول', roleCue2:'اشاره‌دهنده · اشارهٔ دوم',
+    roleGuess1:'حدس‌زننده · مارکر اول', roleGuess2:'حدس‌زننده · مارکر دوم',
+    secret:'رنگ مخفی تو',
+    cue1Hint:'یک کلمه بگو که این رنگ را توصیف کند. اسم رنگ ممنوع است.',
+    cue2Hint:'حالا اشاره‌ای تا دو کلمه بده تا حدس‌ها دقیق‌تر شود.',
+    clue1Ph:'اشارهٔ یک‌کلمه‌ای', clue2Ph:'اشارهٔ حداکثر دو کلمه',
+    saveHide:'ثبت اشاره و پنهان کردن رنگ',
+    errEmpty:'اشاره را بنویس.', errOne:'اشارهٔ اول باید فقط یک کلمه باشد.', errTwo:'اشارهٔ دوم حداکثر دو کلمه است.',
+    clue1L:'اشارهٔ اول', clue2L:'اشارهٔ دوم', marker1:'مارکر اول', marker2:'مارکر دوم',
+    tapHint:'روی صفحه ضربه بزن و با فلش‌ها دقیق‌ترش کن.',
+    zoomIn:'بزرگ‌نمایی', zoomOut:'نمای کامل',
+    noSel:'یک رنگ انتخاب کن', taken:'این خانه پر است', place:'مارکر را بگذار',
+    reveal:'رنگ مخفی این بود', thisTurn:'این نوبت', total:'مجموع',
+    next:'نوبت بعدی', finish:'نتیجهٔ نهایی', final:'پایان بازی',
+    winner:'برنده: {names}', winners:'برندگان: {names}',
+    again:'بازی دوباره با همین بازیکنان', newSetup:'تنظیمات جدید',
+    legend:'خانهٔ دقیق ۳ · مجاور ۲ · یک خانه فاصله ۱', cueTag:'اشاره‌دهنده', cueGets:'امتیاز اشاره‌دهنده {n}'
+  },
+  en: {
+    title:'Tint & Hint', lang:'فارسی', quit:'New game',
+    quitAsk:'Leave the current game?', yes:'Yes, leave', no:'Keep playing',
+    tag:'480 colors, one word, one guess.',
+    lede:'A secret color is picked. The cue-giver describes it in a few words and everyone else has to find it on the board.',
+    players:'Players', player:'Player', addPlayer:'Add player', remove:'Remove',
+    rounds:'Turns as cue-giver per player', minPlayers:'You need at least 3 players.',
+    start:'Start game', how:'How to play',
+    r1:'Each turn one player is the cue-giver and sees a secret color on the board.',
+    r2:'They say a one-word clue (no color names). Everyone else takes a turn placing a marker.',
+    r3:'Then the cue-giver gives a clue of up to two words and everyone places a second marker.',
+    r4:'Guess points: exact square 3, touching square 2, one square away 1. The cue-giver scores 1 for each marker touching the secret color (max 3).',
+    r5:'Pass the phone around and keep the screen hidden from the others.',
+    passTo:'Pass the phone to', imName:"I'm {name}", turnOf:'Turn {i} of {n}',
+    roleCue:'Cue-giver · first clue', roleCue2:'Cue-giver · second clue',
+    roleGuess1:'Guesser · first marker', roleGuess2:'Guesser · second marker',
+    secret:'Your secret color',
+    cue1Hint:'Say one word that describes this color. No color names.',
+    cue2Hint:'Now give a clue of up to two words to sharpen the guesses.',
+    clue1Ph:'One-word clue', clue2Ph:'Clue of up to two words',
+    saveHide:'Save clue and hide the color',
+    errEmpty:'Type your clue.', errOne:'The first clue must be a single word.', errTwo:'The second clue can be two words at most.',
+    clue1L:'Clue 1', clue2L:'Clue 2', marker1:'First marker', marker2:'Second marker',
+    tapHint:'Tap the board, then fine-tune with the arrows.',
+    zoomIn:'Zoom in', zoomOut:'Full view',
+    noSel:'Pick a color', taken:'Square is taken', place:'Place marker',
+    reveal:'The secret color was', thisTurn:'This turn', total:'Total',
+    next:'Next turn', finish:'Final results', final:'Game over',
+    winner:'Winner: {names}', winners:'Winners: {names}',
+    again:'Play again with the same players', newSetup:'New setup',
+    legend:'Exact 3 · touching 2 · one away 1', cueTag:'Cue-giver', cueGets:'Cue-giver {n}'
+  }
+};
+
+const S = {
+  lang:'fa', phase:'setup', names:['','',''], rounds:1, zoom:false, quit:false,
+  hero:{c:Math.floor(Math.random()*COLS), r:2+Math.floor(Math.random()*(ROWS-4))},
+  n:0, turn:0, scores:[], cueIdx:0, target:null, clue1:'', clue2:'', order:[], gi:0,
+  stage:'cue1', markers:[], hand:null, cur:0, sel:null, turnPts:[], turnDetail:[], cuePts:0
+};
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+function t(k, p){
+  let s = T[S.lang][k] ?? k;
+  if (p) for (const key in p) s = s.split('{'+key+'}').join(p[key]);
+  return s;
+}
+function num(n){ return S.lang === 'fa' ? String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(n); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const nm = i => (S.names[i] || '').trim() || (t('player') + ' ' + num(i+1));
+const rowL = r => String.fromCharCode(65 + r);
+const coord = (c, r) => rowL(r) + (c + 1);
+function cellColor(c, r){ return `hsl(${c*12} 85% ${(90 - r*(72/15)).toFixed(1)}%)`; }
+const dist = (a, b) => Math.max(Math.abs(a.c-b.c), Math.abs(a.r-b.r));
+
+/* ---------- board ---------- */
+function boardHTML(opts={}){
+  const cls = ['board', opts.zoom ? 'zoomed' : '', opts.bare ? 'bare' : ''].join(' ');
+  let h = `<div class="${cls}" id="board" dir="ltr"><div class="cl"></div>`;
+  for (let c = 0; c < COLS; c++) h += `<div class="cl${(c===0 || (c+1)%5===0) ? ' k5' : ''}">${c+1}</div>`;
+  for (let r = 0; r < ROWS; r++){
+    h += `<div class="rl">${rowL(r)}</div>`;
+    for (let c = 0; c < COLS; c++) h += `<div class="cell" data-c="${c}" data-r="${r}" style="background:${cellColor(c,r)}"></div>`;
+  }
+  return h + '</div>';
+}
+function cellEl(board, c, r){ return board.children[(COLS+1) + r*(COLS+1) + 1 + c]; }
+function addMarker(board, m){
+  cellEl(board, m.c, m.r).insertAdjacentHTML('beforeend', `<span class="mk m${m.k}">${num(m.p+1)}</span>`);
+}
+
+/* ---------- screens ---------- */
+function topbar(){
+  const strip = [0,60,120,180,240,300].map(h => `<i style="background:hsl(${h} 85% 55%)"></i>`).join('');
+  let h = `<header class="top"><div class="brand"><span class="strip">${strip}</span><span>${t('title')}</span></div><div class="tools">`;
+  if (S.phase !== 'setup') h += `<button class="chip" id="quit">${t('quit')}</button>`;
+  h += `<button class="chip" id="lang">${t('lang')}</button></div></header>`;
+  if (S.quit) h += `<div class="sheet"><p>${t('quitAsk')}</p><div class="row"><button class="btn danger" id="qyes">${t('yes')}</button><button class="btn" id="qno">${t('no')}</button></div></div>`;
+  return h;
+}
+
+function setupScreen(){
+  const n = S.names.length;
+  let rows = '';
+  S.names.forEach((v, i) => {
+    rows += `<div class="prow"><span class="pn">${num(i+1)}</span><input type="text" id="pn${i}" data-i="${i}" maxlength="18" value="${esc(v)}" placeholder="${esc(t('player') + ' ' + num(i+1))}" autocomplete="off"><button class="icon" data-rm="${i}" aria-label="${t('remove')}" ${n <= 3 ? 'disabled' : ''}>×</button></div>`;
+  });
+  return `<section class="stack">
+    <div class="hero">${boardHTML({bare:true})}<div class="tag">${t('tag')}</div></div>
+    <div><h1 class="title">${t('title')}</h1><p class="lede">${t('lede')}</p></div>
+    <div class="card"><h3>${t('players')}</h3>${rows}
+      <button class="btn" id="add" ${n >= 10 ? 'disabled' : ''}>+ ${t('addPlayer')}</button>
+      <div class="stepper"><span>${t('rounds')}</span><span class="ctl"><button class="icon" id="rm">−</button><span>${num(S.rounds)}</span><button class="icon" id="rp">+</button></span></div>
+    </div>
+    <button class="btn primary big" id="start">${t('start')}</button>
+    <details class="rules"><summary>${t('how')}</summary><ol><li>${t('r1')}</li><li>${t('r2')}</li><li>${t('r3')}</li><li>${t('r4')}</li><li>${t('r5')}</li></ol></details>
+  </section>`;
+}
+
+function handoffScreen(){
+  const {kind, p} = S.hand;
+  let role;
+  if (kind === 'cue') role = S.stage === 'cue2' ? 'roleCue2' : 'roleCue';
+  else role = S.stage === 'g2' ? 'roleGuess2' : 'roleGuess1';
+  return `<section class="center">
+    <p class="kicker">${t('turnOf', {i:num(S.turn+1), n:num(S.n*S.rounds)})}</p>
+    <span class="disc">${num(p+1)}</span>
+    <p class="kicker">${t('passTo')}</p>
+    <h2 class="bigname">${esc(nm(p))}</h2>
+    <p class="mute">${t(role)}</p>
+    <div style="width:100%;margin-top:18px"><button class="btn primary big" id="go">${t('imName', {name: esc(nm(p))})}</button></div>
+  </section>`;
+}
+
+function clueBox(){
+  let h = `<div class="clues"><div><span class="mute">${t('clue1L')}</span><b>${esc(S.clue1)}</b></div>`;
+  if (S.clue2) h += `<div><span class="mute">${t('clue2L')}</span><b>${esc(S.clue2)}</b></div>`;
+  return h + '</div>';
+}
+
+function cueScreen(){
+  const second = S.stage === 'cue2';
+  const {c, r} = S.target;
+  return `<section class="stack">
+    <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${esc(nm(S.cueIdx))}</h2><p class="mute">${t('secret')}</p></div></div>
+    <div class="swatch" style="background:${cellColor(c,r)}"><span class="coord"><bdi dir="ltr">${coord(c,r)}</bdi></span></div>
+    <div class="boardbox">${boardHTML()}</div>
+    ${second ? clueBox() : ''}
+    <p>${t(second ? 'cue2Hint' : 'cue1Hint')}</p>
+    <input type="text" id="clue" maxlength="40" placeholder="${t(second ? 'clue2Ph' : 'clue1Ph')}" autocomplete="off">
+    <p class="err" id="err"></p>
+    <button class="btn primary big" id="save">${t('saveHide')}</button>
+  </section>`;
+}
+
+function guessScreen(){
+  const p = S.cur, k = S.stage === 'g1' ? 1 : 2;
+  return `<section class="stack">
+    <div class="who"><span class="disc">${num(p+1)}</span><div><h2>${esc(nm(p))}</h2><p class="mute">${t(k === 1 ? 'marker1' : 'marker2')}</p></div></div>
+    ${clueBox()}
+    <div class="bar"><p class="mute">${t('tapHint')}</p><button class="chip" id="zoom">${t(S.zoom ? 'zoomOut' : 'zoomIn')}</button></div>
+    <div class="scroller" id="scroller" dir="ltr">${boardHTML({zoom:S.zoom})}</div>
+    <div class="picker"><div class="readout" id="readout"><span class="mute">${t('noSel')}</span></div>
+      <div class="pad" dir="ltr"><button data-d="u" disabled aria-label="up">↑</button><button data-d="l" disabled aria-label="left">←</button><button data-d="d" disabled aria-label="down">↓</button><button data-d="r" disabled aria-label="right">→</button></div>
+    </div>
+    <div class="dock"><button class="btn primary big" id="place" disabled>${t('place')}</button></div>
+  </section>`;
+}
+
+function tableRows(order){
+  return order.map(i => {
+    const isCue = i === S.cueIdx;
+    const det = S.turnDetail[i] || [];
+    const sub = det.length ? det.map(num).join(' + ') + (isCue ? ' + ' + num(S.cuePts) : '') : (isCue ? t('cueGets', {n:num(S.cuePts)}) : '');
+    return `<div class="trow"><span class="pn">${num(i+1)}</span>
+      <div class="nm"><b>${esc(nm(i))}${isCue ? `<span class="cuetag">${t('cueTag')}</span>` : ''}</b><small>${sub}</small></div>
+      <span class="gain">+${num(S.turnPts[i])}</span><span class="tot">${num(S.scores[i])}</span></div>`;
+  }).join('');
+}
+
+function revealScreen(){
+  const {c, r} = S.target;
+  const last = S.turn + 1 >= S.n * S.rounds;
+  return `<section class="stack">
+    <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${t('reveal')}</h2><p class="mute"><bdi dir="ltr">${coord(c,r)}</bdi> · ${esc(S.clue1)}${S.clue2 ? ' · ' + esc(S.clue2) : ''}</p></div></div>
+    <div class="boardbox">${boardHTML()}</div>
+    <p class="legend">${t('legend')}</p>
+    <div class="table">${tableRows([...Array(S.n).keys()])}</div>
+    <div class="dock"><button class="btn primary big" id="next">${t(last ? 'finish' : 'next')}</button></div>
+  </section>`;
+}
+
+function finalScreen(){
+  const idx = [...Array(S.n).keys()].sort((a, b) => S.scores[b] - S.scores[a] || a - b);
+  const top = Math.max(...S.scores);
+  const winners = idx.filter(i => S.scores[i] === top).map(i => esc(nm(i))).join(S.lang === 'fa' ? ' و ' : ' & ');
+  const rows = idx.map(i => `<div class="trow ${S.scores[i] === top ? 'win' : ''}"><span class="pn">${num(i+1)}</span><div class="nm"><b>${esc(nm(i))}</b></div><span></span><span class="tot">${num(S.scores[i])}</span></div>`).join('');
+  const w = idx.filter(i => S.scores[i] === top).length;
+  return `<section class="stack">
+    <div class="center" style="padding:20px 0 4px"><p class="kicker">${t('final')}</p><h2 class="bigname">${t(w > 1 ? 'winners' : 'winner', {names: winners})}</h2></div>
+    <div class="table">${rows}</div>
+    <button class="btn primary big" id="again">${t('again')}</button>
+    <button class="btn big" id="newsetup">${t('newSetup')}</button>
+  </section>`;
+}
+
+/* ---------- game flow ---------- */
+function handoff(kind, p){ S.phase = 'handoff'; S.hand = {kind, p}; render(); }
+
+function startGame(){
+  S.n = S.names.length;
+  S.scores = Array(S.n).fill(0);
+  S.turn = 0;
+  beginTurn();
+}
+function beginTurn(){
+  S.cueIdx = S.turn % S.n;
+  S.target = {c: Math.floor(Math.random()*COLS), r: Math.floor(Math.random()*ROWS)};
+  S.order = [];
+  for (let k = 1; k < S.n; k++) S.order.push((S.cueIdx + k) % S.n);
+  S.stage = 'cue1'; S.markers = []; S.clue1 = ''; S.clue2 = ''; S.gi = 0; S.sel = null;
+  handoff('cue', S.cueIdx);
+}
+function saveClue(){
+  const v = $('#clue').value.trim();
+  const words = v ? v.split(/\s+/) : [];
+  const err = $('#err');
+  if (!words.length) { err.textContent = t('errEmpty'); return; }
+  if (S.stage === 'cue1' && words.length !== 1) { err.textContent = t('errOne'); return; }
+  if (S.stage === 'cue2' && words.length > 2) { err.textContent = t('errTwo'); return; }
+  if (S.stage === 'cue1'){ S.clue1 = v; S.stage = 'g1'; } else { S.clue2 = v; S.stage = 'g2'; }
+  S.gi = 0;
+  handoff('guess', S.order[0]);
+}
+function confirmGuess(){
+  if (!S.sel) return;
+  S.markers.push({p:S.cur, c:S.sel.c, r:S.sel.r, k:S.stage === 'g1' ? 1 : 2});
+  S.sel = null;
+  S.gi++;
+  if (S.gi < S.order.length) return handoff('guess', S.order[S.gi]);
+  if (S.stage === 'g1'){ S.stage = 'cue2'; return handoff('cue', S.cueIdx); }
+  doReveal();
+}
+function doReveal(){
+  const pts = Array(S.n).fill(0), det = Array.from({length:S.n}, () => []);
+  let near = 0;
+  for (const m of S.markers){
+    const d = dist(m, S.target);
+    const p = d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0;
+    pts[m.p] += p; det[m.p].push(p);
+    if (d <= 1) near++;
+  }
+  S.cuePts = Math.min(3, near);
+  pts[S.cueIdx] += S.cuePts;
+  S.turnPts = pts; S.turnDetail = det;
+  pts.forEach((v, i) => S.scores[i] += v);
+  S.phase = 'reveal';
+  render();
+}
+
+/* ---------- selection ---------- */
+function select(c, r, scroll){
+  S.sel = {c: Math.max(0, Math.min(COLS-1, c)), r: Math.max(0, Math.min(ROWS-1, r))};
+  updateSel(scroll);
+}
+function updateSel(scroll){
+  const board = $('#board');
+  $$('.sel', board).forEach(x => x.classList.remove('sel'));
+  const {c, r} = S.sel;
+  const el = cellEl(board, c, r);
+  el.classList.add('sel');
+  const taken = S.markers.some(m => m.c === c && m.r === r);
+  $('#readout').innerHTML = `<span class="sw" style="background:${cellColor(c,r)}"></span><div><b class="coord" style="padding:0"><bdi dir="ltr">${coord(c,r)}</bdi></b><span class="${taken ? 'err' : 'mute'}" style="min-height:0">${taken ? t('taken') : '&nbsp;'}</span></div>`;
+  $$('.pad button').forEach(b => b.disabled = false);
+  $('#place').disabled = taken;
+  if (scroll && S.zoom){
+    const sc = $('#scroller');
+    sc.scrollTo({
+      left: el.offsetLeft - sc.clientWidth/2 + el.offsetWidth/2,
+      top: el.offsetTop - sc.clientHeight/2 + el.offsetHeight/2,
+      behavior: 'smooth'
+    });
+  }
+}
+
+/* ---------- render + bindings ---------- */
+function render(){
+  const screens = {setup:setupScreen, handoff:handoffScreen, cue:cueScreen, guess:guessScreen, reveal:revealScreen, final:finalScreen};
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'fa' ? 'rtl' : 'ltr';
+  document.title = t('title');
+  $('#app').innerHTML = topbar() + screens[S.phase]();
+  bindTop();
+  const b = {setup:bindSetup, handoff:bindHandoff, cue:bindCue, guess:bindGuess, reveal:bindReveal, final:bindFinal}[S.phase];
+  if (b) b();
+}
+
+function bindTop(){
+  $('#lang').onclick = () => { S.lang = S.lang === 'fa' ? 'en' : 'fa'; render(); };
+  const q = $('#quit');
+  if (q) q.onclick = () => { S.quit = true; render(); };
+  if (S.quit){
+    $('#qno').onclick = () => { S.quit = false; render(); };
+    $('#qyes').onclick = () => { S.quit = false; S.phase = 'setup'; render(); };
+  }
+}
+
+function bindSetup(){
+  const board = $('#board');
+  const h = cellEl(board, S.hero.c, S.hero.r);
+  h.classList.add('tgt', 'pulse');
+  $$('input[data-i]').forEach(inp => inp.addEventListener('input', () => { S.names[+inp.dataset.i] = inp.value; }));
+  $$('[data-rm]').forEach(b => b.onclick = () => { if (S.names.length > 3){ S.names.splice(+b.dataset.rm, 1); render(); } });
+  $('#add').onclick = () => { if (S.names.length < 10){ S.names.push(''); render(); const ins = $$('input[data-i]'); ins[ins.length-1].focus(); } };
+  $('#rm').onclick = () => { S.rounds = Math.max(1, S.rounds - 1); render(); };
+  $('#rp').onclick = () => { S.rounds = Math.min(5, S.rounds + 1); render(); };
+  $('#start').onclick = startGame;
+}
+
+function bindHandoff(){
+  $('#go').onclick = () => { S.phase = S.hand.kind; S.cur = S.hand.p; S.sel = null; render(); window.scrollTo(0, 0); };
+}
+
+function bindCue(){
+  const board = $('#board');
+  cellEl(board, S.target.c, S.target.r).classList.add('tgt');
+  S.markers.forEach(m => addMarker(board, m));
+  $('#save').onclick = saveClue;
+  $('#clue').addEventListener('keydown', e => { if (e.key === 'Enter') saveClue(); });
+}
+
+function bindGuess(){
+  const board = $('#board');
+  S.markers.forEach(m => addMarker(board, m));
+  board.addEventListener('click', e => {
+    const el = e.target.closest('.cell');
+    if (el) select(+el.dataset.c, +el.dataset.r, false);
+  });
+  $$('.pad button').forEach(b => b.onclick = () => {
+    if (!S.sel) return;
+    let {c, r} = S.sel;
+    const d = b.dataset.d;
+    if (d === 'u') r--; if (d === 'd') r++; if (d === 'l') c--; if (d === 'r') c++;
+    select(c, r, true);
+  });
+  $('#zoom').onclick = () => {
+    S.zoom = !S.zoom;
+    board.classList.toggle('zoomed', S.zoom);
+    $('#zoom').textContent = t(S.zoom ? 'zoomOut' : 'zoomIn');
+    if (S.sel) updateSel(true);
+  };
+  $('#place').onclick = confirmGuess;
+  if (S.sel) updateSel(false);
+}
+
+function bindReveal(){
+  const board = $('#board');
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    if (dist({c, r}, S.target) > 2) cellEl(board, c, r).classList.add('dim');
+  }
+  S.markers.forEach(m => addMarker(board, m));
+  cellEl(board, S.target.c, S.target.r).classList.add('tgt');
+  $('#next').onclick = () => {
+    S.turn++;
+    if (S.turn >= S.n * S.rounds){ S.phase = 'final'; render(); window.scrollTo(0, 0); }
+    else { beginTurn(); window.scrollTo(0, 0); }
+  };
+}
+
+function bindFinal(){
+  $('#again').onclick = startGame;
+  $('#newsetup').onclick = () => { S.phase = 'setup'; render(); };
+}
+
+/* ---------- boot (keeps state across republishes) ---------- */
+window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(S)));
+const boot = d => { if (d && d.phase) Object.assign(S, d); S.quit = false; render(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot);
+else boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
