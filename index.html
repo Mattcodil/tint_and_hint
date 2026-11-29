@@ -147,6 +147,23 @@ details.rules ol{margin:10px 0 0;padding-inline-start:20px;display:grid;gap:8px;
 .trow.win{border:2px solid var(--ink)}
 .cuetag{font-size:12px;font-weight:800;border:1px solid var(--mute);color:var(--mute);border-radius:999px;padding:0 8px;margin-inline-start:6px}
 .legend{font-size:13px;color:var(--mute)}
+
+/* sound button, color-name card, setup toggles */
+.chip.ico{width:36px;padding:0;display:grid;place-items:center}
+.ir{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.ir i{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line)}
+.ir small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.ir b{font-family:var(--display);font-weight:400;font-size:20px;line-height:1.3}
+:root[lang="en"] .ir b{font-size:16px;font-weight:700}
+.opt{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px}
+.opt input{flex:none;width:22px;height:22px;accent-color:var(--ink)}
+
+/* touch magnifier */
+.board:not(.zoomed){touch-action:none}
+.loupe{position:fixed;z-index:50;width:126px;height:126px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 2px #000,0 8px 22px rgba(0,0,0,.4);pointer-events:none;display:none;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:#222}
+.loupe i{display:block;position:relative}
+.loupe i.ctr{z-index:1;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #000}
+.loupe i b{position:absolute;inset:12%;border-radius:50%;background:#111;border:1.5px solid #fff}
 </style>
 </head>
 <body>
@@ -185,7 +202,9 @@ const T = {
     next:'نوبت بعدی', finish:'نتیجهٔ نهایی', final:'پایان بازی',
     winner:'برنده: {names}', winners:'برندگان: {names}',
     again:'بازی دوباره با همین بازیکنان', newSetup:'تنظیمات جدید',
-    legend:'خانهٔ دقیق ۳ · مجاور ۲ · یک خانه فاصله ۱', cueTag:'اشاره‌دهنده', cueGets:'امتیاز اشاره‌دهنده {n}'
+    legend:'خانهٔ دقیق ۳ · مجاور ۲ · یک خانه فاصله ۱', cueTag:'اشاره‌دهنده', cueGets:'امتیاز اشاره‌دهنده {n}',
+    sound:'صدا و لرزش', irToggle:'نام رنگ‌های ایرانی به‌عنوان الهام برای اشاره‌دهنده',
+    irHint:'الهام رنگی', irNear:'نزدیک به «{name}»', irReveal:'این رنگ نزدیک بود به «{name}»'
   },
   en: {
     title:'Tint & Hint', lang:'فارسی', quit:'New game',
@@ -217,12 +236,94 @@ const T = {
     next:'Next turn', finish:'Final results', final:'Game over',
     winner:'Winner: {names}', winners:'Winners: {names}',
     again:'Play again with the same players', newSetup:'New setup',
-    legend:'Exact 3 · touching 2 · one away 1', cueTag:'Cue-giver', cueGets:'Cue-giver {n}'
+    legend:'Exact 3 · touching 2 · one away 1', cueTag:'Cue-giver', cueGets:'Cue-giver {n}',
+    sound:'Sound and haptics', irToggle:'Show Iranian color names as inspiration for the cue-giver',
+    irHint:'Color inspiration', irNear:'Close to “{name}”', irReveal:'This color was close to “{name}”'
   }
 };
 
+/* Iranian color names with approximate hue (0-360) and lightness (%) on the board */
+const IR = [
+  {h:225, l:36, fa:'لاجوردی', en:'Lapis'},
+  {h:225, l:19, fa:'سرمه‌ای', en:'Sormeh navy'},
+  {h:174, l:50, fa:'فیروزه‌ای', en:'Turquoise'},
+  {h:40,  l:52, fa:'زعفرانی', en:'Saffron'},
+  {h:45,  l:50, fa:'طلایی', en:'Gold'},
+  {h:150, l:40, fa:'یشمی', en:'Jade'},
+  {h:145, l:32, fa:'زمردی', en:'Emerald'},
+  {h:80,  l:62, fa:'پسته‌ای', en:'Pistachio'},
+  {h:70,  l:30, fa:'زیتونی', en:'Olive'},
+  {h:100, l:45, fa:'چمنی', en:'Grass'},
+  {h:320, l:40, fa:'ارغوانی', en:'Redbud'},
+  {h:340, l:30, fa:'زرشکی', en:'Barberry'},
+  {h:348, l:25, fa:'عنابی', en:'Jujube'},
+  {h:352, l:42, fa:'انار', en:'Pomegranate'},
+  {h:6,   l:48, fa:'شنگرفی', en:'Vermilion'},
+  {h:10,  l:38, fa:'آجری', en:'Brick'},
+  {h:8,   l:62, fa:'مرجانی', en:'Coral'},
+  {h:30,  l:55, fa:'نارنجی', en:'Orange'},
+  {h:22,  l:30, fa:'دارچینی', en:'Cinnamon'},
+  {h:52,  l:68, fa:'به‌ای', en:'Quince'},
+  {h:60,  l:62, fa:'لیمویی', en:'Lemon'},
+  {h:200, l:70, fa:'آسمانی', en:'Sky blue'},
+  {h:240, l:70, fa:'کاسنی', en:'Chicory'},
+  {h:255, l:30, fa:'نیلی', en:'Indigo'},
+  {h:270, l:40, fa:'بنفشه‌ای', en:'Violet'},
+  {h:275, l:78, fa:'یاسی', en:'Lilac'},
+  {h:340, l:72, fa:'گل‌سرخی', en:'Rose'},
+  {h:330, l:50, fa:'سرخابی', en:'Sorkhabi magenta'},
+  {h:48,  l:88, fa:'کرمی', en:'Cream'}
+];
+function nearestIR(c, r){
+  const h = c * 12, l = 90 - r * (72/15);
+  let best = IR[0], bd = Infinity;
+  for (const x of IR){
+    let dh = Math.abs(x.h - h); dh = Math.min(dh, 360 - dh);
+    const d = Math.hypot(dh/24, (x.l - l)/12);
+    if (d < bd){ bd = d; best = x; }
+  }
+  return S.lang === 'fa' ? best.fa : best.en;
+}
+
+/* ---------- sound and haptics (synthesized, no audio files) ---------- */
+let AC = null;
+function audio(){
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); }
+  catch (e) { AC = null; }
+  return AC;
+}
+function tone(f, d, type, vol, delay, to){
+  const a = audio(); if (!a) return;
+  const t0 = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f, t0);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + d);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+  o.connect(g); g.connect(a.destination);
+  o.start(t0); o.stop(t0 + d + 0.03);
+}
+const PENT = [0, 2, 4, 7, 9, 12, 14, 16];
+const pn = k => 523.25 * Math.pow(2, PENT[k] / 12);
+const SND = {
+  tick: () => tone(1500, .03, 'square', .025),
+  go: () => { tone(520, .09, 'triangle', .12); tone(780, .12, 'triangle', .12, .07); },
+  save: () => { tone(660, .09, 'sine', .15); tone(990, .16, 'sine', .14, .09); },
+  place: () => { tone(230, .16, 'sine', .32, 0, 110); tone(1300, .04, 'triangle', .07); },
+  reveal: best => {
+    if (best <= 0){ tone(330, .35, 'sawtooth', .07, 0, 165); return; }
+    const n = best === 3 ? 6 : best === 2 ? 4 : 3;
+    for (let k = 0; k < n; k++) tone(pn(k), .2, 'triangle', .13, k * .09);
+    if (best === 3) tone(pn(7), .5, 'sine', .12, n * .09);
+  },
+  win: () => { [0,2,3,5,7].forEach((k, i) => tone(pn(k), i === 4 ? .7 : .2, 'triangle', .14, i * .13)); }
+};
+function sfx(name, arg){ if (!S.sound) return; try { SND[name](arg); } catch (e) {} }
+function buzz(p){ if (!S.sound) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
 const S = {
-  lang:'fa', phase:'setup', names:['','',''], rounds:1, zoom:false, quit:false,
+  lang:'fa', phase:'setup', names:['','',''], rounds:1, zoom:false, quit:false, sound:true, ir:true,
   hero:{c:Math.floor(Math.random()*COLS), r:2+Math.floor(Math.random()*(ROWS-4))},
   n:0, turn:0, scores:[], cueIdx:0, target:null, clue1:'', clue2:'', order:[], gi:0,
   stage:'cue1', markers:[], hand:null, cur:0, sel:null, turnPts:[], turnDetail:[], cuePts:0
@@ -264,6 +365,11 @@ function topbar(){
   const strip = [0,60,120,180,240,300].map(h => `<i style="background:hsl(${h} 85% 55%)"></i>`).join('');
   let h = `<header class="top"><div class="brand"><span class="strip">${strip}</span><span>${t('title')}</span></div><div class="tools">`;
   if (S.phase !== 'setup') h += `<button class="chip" id="quit">${t('quit')}</button>`;
+  const svg = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const spk = S.sound
+    ? svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>')
+    : svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>');
+  h += `<button class="chip ico" id="snd" aria-label="${t('sound')}" aria-pressed="${S.sound}">${spk}</button>`;
   h += `<button class="chip" id="lang">${t('lang')}</button></div></header>`;
   if (S.quit) h += `<div class="sheet"><p>${t('quitAsk')}</p><div class="row"><button class="btn danger" id="qyes">${t('yes')}</button><button class="btn" id="qno">${t('no')}</button></div></div>`;
   return h;
@@ -281,6 +387,7 @@ function setupScreen(){
     <div class="card"><h3>${t('players')}</h3>${rows}
       <button class="btn" id="add" ${n >= 10 ? 'disabled' : ''}>+ ${t('addPlayer')}</button>
       <div class="stepper"><span>${t('rounds')}</span><span class="ctl"><button class="icon" id="rm">−</button><span>${num(S.rounds)}</span><button class="icon" id="rp">+</button></span></div>
+      <label class="opt"><input type="checkbox" id="ir" ${S.ir ? 'checked' : ''}><span>${t('irToggle')}</span></label>
     </div>
     <button class="btn primary big" id="start">${t('start')}</button>
     <details class="rules"><summary>${t('how')}</summary><ol><li>${t('r1')}</li><li>${t('r2')}</li><li>${t('r3')}</li><li>${t('r4')}</li><li>${t('r5')}</li></ol></details>
@@ -314,6 +421,7 @@ function cueScreen(){
   return `<section class="stack">
     <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${esc(nm(S.cueIdx))}</h2><p class="mute">${t('secret')}</p></div></div>
     <div class="swatch" style="background:${cellColor(c,r)}"><span class="coord"><bdi dir="ltr">${coord(c,r)}</bdi></span></div>
+    ${S.ir ? `<div class="ir"><i style="background:${cellColor(c,r)}"></i><div><small>${t('irHint')}</small><b>${t('irNear', {name: esc(nearestIR(c, r))})}</b></div></div>` : ''}
     <div class="boardbox">${boardHTML()}</div>
     ${second ? clueBox() : ''}
     <p>${t(second ? 'cue2Hint' : 'cue1Hint')}</p>
@@ -354,7 +462,7 @@ function revealScreen(){
   return `<section class="stack">
     <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${t('reveal')}</h2><p class="mute"><bdi dir="ltr">${coord(c,r)}</bdi> · ${esc(S.clue1)}${S.clue2 ? ' · ' + esc(S.clue2) : ''}</p></div></div>
     <div class="boardbox">${boardHTML()}</div>
-    <p class="legend">${t('legend')}</p>
+    <p class="legend">${t('legend')}${S.ir ? ' · ' + t('irReveal', {name: esc(nearestIR(c, r))}) : ''}</p>
     <div class="table">${tableRows([...Array(S.n).keys()])}</div>
     <div class="dock"><button class="btn primary big" id="next">${t(last ? 'finish' : 'next')}</button></div>
   </section>`;
@@ -399,11 +507,13 @@ function saveClue(){
   if (S.stage === 'cue1' && words.length !== 1) { err.textContent = t('errOne'); return; }
   if (S.stage === 'cue2' && words.length > 2) { err.textContent = t('errTwo'); return; }
   if (S.stage === 'cue1'){ S.clue1 = v; S.stage = 'g1'; } else { S.clue2 = v; S.stage = 'g2'; }
+  sfx('save'); buzz(15);
   S.gi = 0;
   handoff('guess', S.order[0]);
 }
 function confirmGuess(){
   if (!S.sel) return;
+  sfx('place'); buzz(28);
   S.markers.push({p:S.cur, c:S.sel.c, r:S.sel.r, k:S.stage === 'g1' ? 1 : 2});
   S.sel = null;
   S.gi++;
@@ -424,6 +534,9 @@ function doReveal(){
   pts[S.cueIdx] += S.cuePts;
   S.turnPts = pts; S.turnDetail = det;
   pts.forEach((v, i) => S.scores[i] += v);
+  const best = Math.max(0, ...det.flat());
+  sfx('reveal', best);
+  buzz(best === 3 ? [40, 60, 90] : best > 0 ? [30] : [15, 40, 15]);
   S.phase = 'reveal';
   render();
 }
@@ -459,6 +572,7 @@ function render(){
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'fa' ? 'rtl' : 'ltr';
   document.title = t('title');
+  const old = $('#loupe'); if (old) old.remove();
   $('#app').innerHTML = topbar() + screens[S.phase]();
   bindTop();
   const b = {setup:bindSetup, handoff:bindHandoff, cue:bindCue, guess:bindGuess, reveal:bindReveal, final:bindFinal}[S.phase];
@@ -467,6 +581,7 @@ function render(){
 
 function bindTop(){
   $('#lang').onclick = () => { S.lang = S.lang === 'fa' ? 'en' : 'fa'; render(); };
+  $('#snd').onclick = () => { S.sound = !S.sound; render(); if (S.sound){ sfx('go'); buzz(15); } };
   const q = $('#quit');
   if (q) q.onclick = () => { S.quit = true; render(); };
   if (S.quit){
@@ -484,11 +599,12 @@ function bindSetup(){
   $('#add').onclick = () => { if (S.names.length < 10){ S.names.push(''); render(); const ins = $$('input[data-i]'); ins[ins.length-1].focus(); } };
   $('#rm').onclick = () => { S.rounds = Math.max(1, S.rounds - 1); render(); };
   $('#rp').onclick = () => { S.rounds = Math.min(5, S.rounds + 1); render(); };
-  $('#start').onclick = startGame;
+  $('#ir').onchange = e => { S.ir = e.target.checked; };
+  $('#start').onclick = () => { sfx('go'); startGame(); };
 }
 
 function bindHandoff(){
-  $('#go').onclick = () => { S.phase = S.hand.kind; S.cur = S.hand.p; S.sel = null; render(); window.scrollTo(0, 0); };
+  $('#go').onclick = () => { sfx('go'); buzz(12); S.phase = S.hand.kind; S.cur = S.hand.p; S.sel = null; render(); window.scrollTo(0, 0); };
 }
 
 function bindCue(){
@@ -502,9 +618,49 @@ function bindCue(){
 function bindGuess(){
   const board = $('#board');
   S.markers.forEach(m => addMarker(board, m));
+  /* Full view: press and drag with a magnifier above the finger; release keeps the square.
+     Zoomed view: the board scrolls, a tap picks a square. */
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const loupe = document.createElement('div');
+  loupe.className = 'loupe'; loupe.id = 'loupe'; loupe.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(loupe);
+  const cellAt = (x, y) => {
+    const a = cellEl(board, 0, 0).getBoundingClientRect();
+    return {c: clamp(Math.floor((x - a.left) / a.width), 0, COLS-1), r: clamp(Math.floor((y - a.top) / a.height), 0, ROWS-1)};
+  };
+  const showLoupe = (c, r, x, y) => {
+    let h = '';
+    for (let dr = -4; dr <= 4; dr++) for (let dc = -4; dc <= 4; dc++){
+      const cc = c + dc, rr = r + dr;
+      if (cc < 0 || cc >= COLS || rr < 0 || rr >= ROWS){ h += '<i style="background:#222"></i>'; continue; }
+      const taken = S.markers.some(m => m.c === cc && m.r === rr);
+      h += `<i class="${dc === 0 && dr === 0 ? 'ctr' : ''}" style="background:${cellColor(cc, rr)}">${taken ? '<b></b>' : ''}</i>`;
+    }
+    loupe.innerHTML = h;
+    const left = clamp(x - 63, 8, window.innerWidth - 134);
+    let top = y - 160; if (top < 8) top = y + 44;
+    loupe.style.left = left + 'px'; loupe.style.top = top + 'px'; loupe.style.display = 'grid';
+  };
+  let dragging = false;
+  const moveTo = e => {
+    const {c, r} = cellAt(e.clientX, e.clientY);
+    if (!S.sel || S.sel.c !== c || S.sel.r !== r){ select(c, r, false); buzz(6); }
+    showLoupe(c, r, e.clientX, e.clientY);
+  };
+  const endDrag = () => { if (dragging){ dragging = false; loupe.style.display = 'none'; sfx('tick'); } };
+  board.addEventListener('pointerdown', e => {
+    if (S.zoom) return;
+    dragging = true;
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+    moveTo(e);
+  });
+  board.addEventListener('pointermove', e => { if (dragging) moveTo(e); });
+  board.addEventListener('pointerup', endDrag);
+  board.addEventListener('pointercancel', endDrag);
   board.addEventListener('click', e => {
+    if (!S.zoom) return;
     const el = e.target.closest('.cell');
-    if (el) select(+el.dataset.c, +el.dataset.r, false);
+    if (el){ select(+el.dataset.c, +el.dataset.r, false); sfx('tick'); }
   });
   $$('.pad button').forEach(b => b.onclick = () => {
     if (!S.sel) return;
@@ -532,7 +688,7 @@ function bindReveal(){
   cellEl(board, S.target.c, S.target.r).classList.add('tgt');
   $('#next').onclick = () => {
     S.turn++;
-    if (S.turn >= S.n * S.rounds){ S.phase = 'final'; render(); window.scrollTo(0, 0); }
+    if (S.turn >= S.n * S.rounds){ S.phase = 'final'; render(); sfx('win'); buzz([30, 50, 30, 50, 90]); window.scrollTo(0, 0); }
     else { beginTurn(); window.scrollTo(0, 0); }
   };
 }
