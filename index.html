@@ -42,12 +42,12 @@ h1,h2{font-family:var(--display);font-weight:400;text-wrap:balance}
 bdi{unicode-bidi:isolate}
 
 /* top bar */
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0 10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:14px 0 10px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:20px;line-height:1}
 :root[lang="en"] .brand{font-size:15px;font-weight:700}
 .strip{display:flex;border-radius:5px;overflow:hidden;height:20px}
 .strip i{display:block;width:6px}
-.tools{display:flex;gap:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;touch-action:manipulation}
 .chip:focus-visible,.btn:focus-visible,input:focus-visible,.pad button:focus-visible,.cell:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
@@ -77,13 +77,21 @@ bdi{unicode-bidi:isolate}
 .cell{position:relative;aspect-ratio:1;cursor:pointer;touch-action:manipulation}
 .cell.sel{z-index:4;box-shadow:0 0 0 max(1.5px,.3cqw) #fff,0 0 0 max(3px,.65cqw) #000}
 .cell.tgt{z-index:4;box-shadow:0 0 0 max(1.5px,.3cqw) #fff,0 0 0 max(3px,.65cqw) #000}
-.cell.dim::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.8;z-index:1}
-.mk{position:absolute;inset:-14%;border-radius:50%;display:grid;place-items:center;z-index:3;font-weight:800;font-size:max(6px,1.7cqw);line-height:1;border:max(1px,.3cqw) solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none;font-family:var(--body)}
-.mk.m1{background:#111;color:#fff}
-.mk.m2{background:#fff;color:#111;border-color:#111;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.cell.dim::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.8;z-index:1;transition:opacity .7s}
+.cell.dim.lift::before{opacity:0}
+.mk{position:absolute;inset:-16%;z-index:3;pointer-events:none;display:block}
+.mk svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+.mk.ghost{opacity:.85}
 @media (prefers-reduced-motion:no-preference){
   .cell.tgt.pulse{animation:pulse 1.6s ease-in-out infinite}
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+  .mk.pop svg{animation:pop .22s ease-out}
+  .mk.drop svg{animation:drop .36s cubic-bezier(.3,1.4,.5,1) both}
+  .mk.flash{z-index:5}
+  .mk.flash svg{animation:flash .55s ease-out}
+  @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+  @keyframes drop{0%{transform:translateY(-280%) scale(1.6);opacity:0}55%{opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes flash{0%{transform:scale(1)}35%{transform:scale(2)}100%{transform:scale(1)}}
 }
 
 /* hero / setup */
@@ -95,8 +103,13 @@ h1.title{font-size:44px;line-height:1.1;margin-top:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
 .card h3{font-size:15px;font-weight:800}
 .prow{display:flex;align-items:center;gap:10px}
-.pn,.disc{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#111;color:#fff;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);font-weight:800;font-size:15px}
-.disc{width:44px;height:44px;font-size:19px}
+.av{display:inline-block;flex:none;width:36px;height:36px;line-height:0}
+.av.lg{width:46px;height:46px}
+.av.xl{width:88px;height:88px}
+.av svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1px rgba(0,0,0,.35))}
+button.av{padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;border-radius:10px}
+button.av:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){button.av:active svg{transform:scale(.88);transition:transform .1s}}
 input[type="text"]{font:inherit;font-size:16px;width:100%;min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
 input[type="text"]::placeholder{color:var(--mute)}
 .prow input{flex:1;min-width:0}
@@ -115,7 +128,10 @@ details.rules ol{margin:10px 0 0;padding-inline-start:20px;display:grid;gap:8px;
 .bigname{font-size:40px;line-height:1.15}
 :root[lang="en"] .bigname{font-size:30px}
 .kicker{color:var(--mute);font-weight:600}
-.swatch{height:120px;border-radius:16px;display:grid;place-items:center;border:1px solid var(--line)}
+.swatch{height:120px;border-radius:16px;display:grid;place-items:center;border:1px solid var(--line);transition:background .6s}
+.swatch.hid{background:var(--card) !important}
+.swatch.hid .coord{display:none}
+.swatch.hid::after{content:attr(data-q);font-family:var(--display);font-size:56px;line-height:1;color:var(--mute)}
 .coord{font-family:var(--display);font-size:26px;background:var(--card);color:var(--ink);padding:2px 16px;border-radius:10px;line-height:1.4}
 :root[lang="en"] .coord{font-size:20px;font-weight:700}
 .clues{display:grid;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
@@ -147,6 +163,10 @@ details.rules ol{margin:10px 0 0;padding-inline-start:20px;display:grid;gap:8px;
 .trow.win{border:2px solid var(--ink)}
 .cuetag{font-size:12px;font-weight:800;border:1px solid var(--mute);color:var(--mute);border-radius:999px;padding:0 8px;margin-inline-start:6px}
 .legend{font-size:13px;color:var(--mute)}
+.legend .late.hid,.skip.hid{display:none}
+.table{transition:opacity .6s}
+.table.hid{opacity:0;pointer-events:none}
+.skip{font-size:13px;color:var(--mute);text-align:center}
 
 /* sound button, color-name card, setup toggles */
 .chip.ico{width:36px;padding:0;display:grid;place-items:center}
@@ -204,7 +224,9 @@ const T = {
     again:'بازی دوباره با همین بازیکنان', newSetup:'تنظیمات جدید',
     legend:'خانهٔ دقیق ۳ · مجاور ۲ · یک خانه فاصله ۱', cueTag:'اشاره‌دهنده', cueGets:'امتیاز اشاره‌دهنده {n}',
     sound:'صدا و لرزش', irToggle:'نام رنگ‌های ایرانی به‌عنوان الهام برای اشاره‌دهنده',
-    irHint:'الهام رنگی', irNear:'نزدیک به «{name}»', irReveal:'این رنگ نزدیک بود به «{name}»'
+    irHint:'الهام رنگی', irNear:'نزدیک به «{name}»', irReveal:'این رنگ نزدیک بود به «{name}»',
+    shape:'شکل مارکر', shapeHint:'برای عوض کردن شکل مارکر هر بازیکن، روی شکل او ضربه بزن.',
+    skip:'برای رد کردن، روی صفحه ضربه بزن.', theme:'تم روشن یا تاریک'
   },
   en: {
     title:'Tint & Hint', lang:'فارسی', quit:'New game',
@@ -238,7 +260,9 @@ const T = {
     again:'Play again with the same players', newSetup:'New setup',
     legend:'Exact 3 · touching 2 · one away 1', cueTag:'Cue-giver', cueGets:'Cue-giver {n}',
     sound:'Sound and haptics', irToggle:'Show Iranian color names as inspiration for the cue-giver',
-    irHint:'Color inspiration', irNear:'Close to “{name}”', irReveal:'This color was close to “{name}”'
+    irHint:'Color inspiration', irNear:'Close to “{name}”', irReveal:'This color was close to “{name}”',
+    shape:'Marker shape', shapeHint:"Tap a player's shape to change their marker.",
+    skip:'Tap anywhere to skip.', theme:'Light or dark theme'
   }
 };
 
@@ -308,6 +332,12 @@ const PENT = [0, 2, 4, 7, 9, 12, 14, 16];
 const pn = k => 523.25 * Math.pow(2, PENT[k] / 12);
 const SND = {
   tick: () => tone(1500, .03, 'square', .025),
+  whoosh: () => tone(260, .55, 'sine', .07, 0, 620),
+  rev: () => { tone(280, .45, 'sine', .1, 0, 740); tone(740, .3, 'triangle', .09, .3); },
+  hit3: () => { tone(pn(5), .25, 'triangle', .16); tone(pn(7), .45, 'sine', .14, .08); },
+  hit2: () => tone(pn(3), .24, 'triangle', .14),
+  hit1: () => tone(pn(1), .2, 'triangle', .1),
+  miss: () => tone(210, .2, 'sawtooth', .06, 0, 120),
   go: () => { tone(520, .09, 'triangle', .12); tone(780, .12, 'triangle', .12, .07); },
   save: () => { tone(660, .09, 'sine', .15); tone(990, .16, 'sine', .14, .09); },
   place: () => { tone(230, .16, 'sine', .32, 0, 110); tone(1300, .04, 'triangle', .07); },
@@ -323,7 +353,7 @@ function sfx(name, arg){ if (!S.sound) return; try { SND[name](arg); } catch (e)
 function buzz(p){ if (!S.sound) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
 const S = {
-  lang:'fa', phase:'setup', names:['','',''], rounds:1, zoom:false, quit:false, sound:true, ir:true,
+  lang:'fa', phase:'setup', names:['','',''], rounds:1, zoom:false, quit:false, sound:true, ir:true, theme:null, shapes:[0,1,2], revealDone:false,
   hero:{c:Math.floor(Math.random()*COLS), r:2+Math.floor(Math.random()*(ROWS-4))},
   n:0, turn:0, scores:[], cueIdx:0, target:null, clue1:'', clue2:'', order:[], gi:0,
   stage:'cue1', markers:[], hand:null, cur:0, sel:null, turnPts:[], turnDetail:[], cuePts:0
@@ -343,6 +373,43 @@ const rowL = r => String.fromCharCode(65 + r);
 const coord = (c, r) => rowL(r) + (c + 1);
 function cellColor(c, r){ return `hsl(${c*12} 85% ${(90 - r*(72/15)).toFixed(1)}%)`; }
 const dist = (a, b) => Math.max(Math.abs(a.c-b.c), Math.abs(a.r-b.r));
+const ptsFor = d => d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0;
+const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- player shapes: avatar and marker in one ---------- */
+const SHAPES = [
+  {p:'<circle cx="50" cy="50" r="44"/>', ty:50},
+  {p:'<rect x="8" y="8" width="84" height="84" rx="16"/>', ty:50},
+  {p:'<polygon points="50,6 96,90 4,90" stroke-linejoin="round"/>', ty:64},
+  {p:'<polygon points="50,3 97,50 50,97 3,50" stroke-linejoin="round"/>', ty:50},
+  {p:'<polygon points="50,3 62,36 97,38 70,60 80,94 50,74 20,94 30,60 3,38 38,36" stroke-linejoin="round"/>', ty:54},
+  {p:'<polygon points="50,3 93,27 93,73 50,97 7,73 7,27" stroke-linejoin="round"/>', ty:50},
+  {p:'<polygon points="50,4 96,38 79,94 21,94 4,38" stroke-linejoin="round"/>', ty:56},
+  {p:'<polygon points="34,5 66,5 66,34 95,34 95,66 66,66 66,95 34,95 34,66 5,66 5,34 34,34" stroke-linejoin="round"/>', ty:50},
+  {p:'<polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" stroke-linejoin="round"/>', ty:50},
+  {p:'<polygon points="6,8 94,8 94,58 50,96 6,58" stroke-linejoin="round"/>', ty:46}
+];
+const shp = i => (S.shapes && S.shapes[i] != null) ? S.shapes[i] : i % SHAPES.length;
+function shapeSVG(shape, label, variant){
+  const sh = SHAPES[shape % SHAPES.length];
+  const fill = variant === 2 ? '#fff' : '#111', stroke = variant === 2 ? '#111' : '#fff';
+  const fs = String(label).length > 1 ? 38 : 46;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="7" paint-order="stroke">${sh.p}</g><text x="50" y="${sh.ty}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${stroke}" font-family="Vazirmatn,system-ui,sans-serif">${label}</text></svg>`;
+}
+const avatar = (i, cls) => `<span class="av ${cls || ''}">${shapeSVG(shp(i), num(i+1), 1)}</span>`;
+function freeShape(){ for (let k = 0; k < SHAPES.length; k++) if (!S.shapes.includes(k)) return k; return S.shapes.length % SHAPES.length; }
+function syncShapes(){
+  while (S.shapes.length < S.names.length) S.shapes.push(freeShape());
+  S.shapes.length = S.names.length;
+}
+function cycleShape(i){
+  let k = S.shapes[i];
+  for (let n = 0; n < SHAPES.length; n++){
+    k = (k + 1) % SHAPES.length;
+    if (!S.shapes.some((x, j) => j !== i && x === k)) break;
+  }
+  S.shapes[i] = k;
+}
 
 /* ---------- board ---------- */
 function boardHTML(opts={}){
@@ -356,11 +423,17 @@ function boardHTML(opts={}){
   return h + '</div>';
 }
 function cellEl(board, c, r){ return board.children[(COLS+1) + r*(COLS+1) + 1 + c]; }
+function markerHTML(m, extra){
+  return `<span class="mk m${m.k}${extra ? ' ' + extra : ''}">${shapeSVG(shp(m.p), num(m.p+1), m.k)}</span>`;
+}
 function addMarker(board, m){
-  cellEl(board, m.c, m.r).insertAdjacentHTML('beforeend', `<span class="mk m${m.k}">${num(m.p+1)}</span>`);
+  cellEl(board, m.c, m.r).insertAdjacentHTML('beforeend', markerHTML(m));
 }
 
 /* ---------- screens ---------- */
+function themeNow(){
+  return S.theme || document.documentElement.dataset.theme || ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+}
 function topbar(){
   const strip = [0,60,120,180,240,300].map(h => `<i style="background:hsl(${h} 85% 55%)"></i>`).join('');
   let h = `<header class="top"><div class="brand"><span class="strip">${strip}</span><span>${t('title')}</span></div><div class="tools">`;
@@ -370,6 +443,11 @@ function topbar(){
     ? svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>')
     : svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/>');
   h += `<button class="chip ico" id="snd" aria-label="${t('sound')}" aria-pressed="${S.sound}">${spk}</button>`;
+  const dark = themeNow() === 'dark';
+  const thIcon = dark
+    ? svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')
+    : svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+  h += `<button class="chip ico" id="theme" aria-label="${t('theme')}">${thIcon}</button>`;
   h += `<button class="chip" id="lang">${t('lang')}</button></div></header>`;
   if (S.quit) h += `<div class="sheet"><p>${t('quitAsk')}</p><div class="row"><button class="btn danger" id="qyes">${t('yes')}</button><button class="btn" id="qno">${t('no')}</button></div></div>`;
   return h;
@@ -379,12 +457,12 @@ function setupScreen(){
   const n = S.names.length;
   let rows = '';
   S.names.forEach((v, i) => {
-    rows += `<div class="prow"><span class="pn">${num(i+1)}</span><input type="text" id="pn${i}" data-i="${i}" maxlength="18" value="${esc(v)}" placeholder="${esc(t('player') + ' ' + num(i+1))}" autocomplete="off"><button class="icon" data-rm="${i}" aria-label="${t('remove')}" ${n <= 3 ? 'disabled' : ''}>×</button></div>`;
+    rows += `<div class="prow"><button class="av" data-sh="${i}" aria-label="${t('shape')}">${shapeSVG(shp(i), num(i+1), 1)}</button><input type="text" id="pn${i}" data-i="${i}" maxlength="18" value="${esc(v)}" placeholder="${esc(t('player') + ' ' + num(i+1))}" autocomplete="off"><button class="icon" data-rm="${i}" aria-label="${t('remove')}" ${n <= 3 ? 'disabled' : ''}>×</button></div>`;
   });
   return `<section class="stack">
     <div class="hero">${boardHTML({bare:true})}<div class="tag">${t('tag')}</div></div>
     <div><h1 class="title">${t('title')}</h1><p class="lede">${t('lede')}</p></div>
-    <div class="card"><h3>${t('players')}</h3>${rows}
+    <div class="card"><h3>${t('players')}</h3><p class="legend">${t('shapeHint')}</p>${rows}
       <button class="btn" id="add" ${n >= 10 ? 'disabled' : ''}>+ ${t('addPlayer')}</button>
       <div class="stepper"><span>${t('rounds')}</span><span class="ctl"><button class="icon" id="rm">−</button><span>${num(S.rounds)}</span><button class="icon" id="rp">+</button></span></div>
       <label class="opt"><input type="checkbox" id="ir" ${S.ir ? 'checked' : ''}><span>${t('irToggle')}</span></label>
@@ -401,7 +479,7 @@ function handoffScreen(){
   else role = S.stage === 'g2' ? 'roleGuess2' : 'roleGuess1';
   return `<section class="center">
     <p class="kicker">${t('turnOf', {i:num(S.turn+1), n:num(S.n*S.rounds)})}</p>
-    <span class="disc">${num(p+1)}</span>
+    ${avatar(p, 'xl')}
     <p class="kicker">${t('passTo')}</p>
     <h2 class="bigname">${esc(nm(p))}</h2>
     <p class="mute">${t(role)}</p>
@@ -419,7 +497,7 @@ function cueScreen(){
   const second = S.stage === 'cue2';
   const {c, r} = S.target;
   return `<section class="stack">
-    <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${esc(nm(S.cueIdx))}</h2><p class="mute">${t('secret')}</p></div></div>
+    <div class="who">${avatar(S.cueIdx, 'lg')}<div><h2>${esc(nm(S.cueIdx))}</h2><p class="mute">${t('secret')}</p></div></div>
     <div class="swatch" style="background:${cellColor(c,r)}"><span class="coord"><bdi dir="ltr">${coord(c,r)}</bdi></span></div>
     ${S.ir ? `<div class="ir"><i style="background:${cellColor(c,r)}"></i><div><small>${t('irHint')}</small><b>${t('irNear', {name: esc(nearestIR(c, r))})}</b></div></div>` : ''}
     <div class="boardbox">${boardHTML()}</div>
@@ -434,7 +512,7 @@ function cueScreen(){
 function guessScreen(){
   const p = S.cur, k = S.stage === 'g1' ? 1 : 2;
   return `<section class="stack">
-    <div class="who"><span class="disc">${num(p+1)}</span><div><h2>${esc(nm(p))}</h2><p class="mute">${t(k === 1 ? 'marker1' : 'marker2')}</p></div></div>
+    <div class="who">${avatar(p, 'lg')}<div><h2>${esc(nm(p))}</h2><p class="mute">${t(k === 1 ? 'marker1' : 'marker2')}</p></div></div>
     ${clueBox()}
     <div class="bar"><p class="mute">${t('tapHint')}</p><button class="chip" id="zoom">${t(S.zoom ? 'zoomOut' : 'zoomIn')}</button></div>
     <div class="scroller" id="scroller" dir="ltr">${boardHTML({zoom:S.zoom})}</div>
@@ -450,7 +528,7 @@ function tableRows(order){
     const isCue = i === S.cueIdx;
     const det = S.turnDetail[i] || [];
     const sub = det.length ? det.map(num).join(' + ') + (isCue ? ' + ' + num(S.cuePts) : '') : (isCue ? t('cueGets', {n:num(S.cuePts)}) : '');
-    return `<div class="trow"><span class="pn">${num(i+1)}</span>
+    return `<div class="trow">${avatar(i)}
       <div class="nm"><b>${esc(nm(i))}${isCue ? `<span class="cuetag">${t('cueTag')}</span>` : ''}</b><small>${sub}</small></div>
       <span class="gain">+${num(S.turnPts[i])}</span><span class="tot">${num(S.scores[i])}</span></div>`;
   }).join('');
@@ -458,12 +536,16 @@ function tableRows(order){
 
 function revealScreen(){
   const {c, r} = S.target;
+  const done = S.revealDone;
   const last = S.turn + 1 >= S.n * S.rounds;
-  return `<section class="stack">
-    <div class="who"><span class="disc">${num(S.cueIdx+1)}</span><div><h2>${t('reveal')}</h2><p class="mute"><bdi dir="ltr">${coord(c,r)}</bdi> · ${esc(S.clue1)}${S.clue2 ? ' · ' + esc(S.clue2) : ''}</p></div></div>
+  const hid = done ? '' : ' hid';
+  return `<section class="stack" id="rv">
+    <div class="who">${avatar(S.cueIdx, 'lg')}<div><h2>${t('reveal')}</h2><p class="mute">${esc(S.clue1)}${S.clue2 ? ' · ' + esc(S.clue2) : ''}</p></div></div>
+    <div class="swatch${hid}" id="rvsw" data-q="${S.lang === 'fa' ? '؟' : '?'}" style="background:${cellColor(c,r)}"><span class="coord"><bdi dir="ltr">${coord(c,r)}</bdi></span></div>
     <div class="boardbox">${boardHTML()}</div>
-    <p class="legend">${t('legend')}${S.ir ? ' · ' + t('irReveal', {name: esc(nearestIR(c, r))}) : ''}</p>
-    <div class="table">${tableRows([...Array(S.n).keys()])}</div>
+    <p class="skip${done ? ' hid' : ''}" id="rvskip">${t('skip')}</p>
+    <p class="legend">${t('legend')}${S.ir ? `<span class="late${hid}" id="rvlate"> · ${t('irReveal', {name: esc(nearestIR(c, r))})}</span>` : ''}</p>
+    <div class="table${hid}" id="rvtb">${tableRows([...Array(S.n).keys()])}</div>
     <div class="dock"><button class="btn primary big" id="next">${t(last ? 'finish' : 'next')}</button></div>
   </section>`;
 }
@@ -472,7 +554,7 @@ function finalScreen(){
   const idx = [...Array(S.n).keys()].sort((a, b) => S.scores[b] - S.scores[a] || a - b);
   const top = Math.max(...S.scores);
   const winners = idx.filter(i => S.scores[i] === top).map(i => esc(nm(i))).join(S.lang === 'fa' ? ' و ' : ' & ');
-  const rows = idx.map(i => `<div class="trow ${S.scores[i] === top ? 'win' : ''}"><span class="pn">${num(i+1)}</span><div class="nm"><b>${esc(nm(i))}</b></div><span></span><span class="tot">${num(S.scores[i])}</span></div>`).join('');
+  const rows = idx.map(i => `<div class="trow ${S.scores[i] === top ? 'win' : ''}">${avatar(i)}<div class="nm"><b>${esc(nm(i))}</b></div><span></span><span class="tot">${num(S.scores[i])}</span></div>`).join('');
   const w = idx.filter(i => S.scores[i] === top).length;
   return `<section class="stack">
     <div class="center" style="padding:20px 0 4px"><p class="kicker">${t('final')}</p><h2 class="bigname">${t(w > 1 ? 'winners' : 'winner', {names: winners})}</h2></div>
@@ -511,11 +593,22 @@ function saveClue(){
   S.gi = 0;
   handoff('guess', S.order[0]);
 }
+let placing = false;
 function confirmGuess(){
-  if (!S.sel) return;
+  if (!S.sel || placing) return;
+  placing = true;
   sfx('place'); buzz(28);
-  S.markers.push({p:S.cur, c:S.sel.c, r:S.sel.r, k:S.stage === 'g1' ? 1 : 2});
+  const m = {p:S.cur, c:S.sel.c, r:S.sel.r, k:S.stage === 'g1' ? 1 : 2};
+  S.markers.push(m);
   S.sel = null;
+  const board = $('#board');
+  if (board){
+    $$('.mk.ghost', board).forEach(x => x.remove());
+    cellEl(board, m.c, m.r).insertAdjacentHTML('beforeend', markerHTML(m, 'drop'));
+  }
+  setTimeout(() => { placing = false; advance(); }, reduceMotion() ? 0 : 380);
+}
+function advance(){
   S.gi++;
   if (S.gi < S.order.length) return handoff('guess', S.order[S.gi]);
   if (S.stage === 'g1'){ S.stage = 'cue2'; return handoff('cue', S.cueIdx); }
@@ -526,7 +619,7 @@ function doReveal(){
   let near = 0;
   for (const m of S.markers){
     const d = dist(m, S.target);
-    const p = d === 0 ? 3 : d === 1 ? 2 : d === 2 ? 1 : 0;
+    const p = ptsFor(d);
     pts[m.p] += p; det[m.p].push(p);
     if (d <= 1) near++;
   }
@@ -534,11 +627,10 @@ function doReveal(){
   pts[S.cueIdx] += S.cuePts;
   S.turnPts = pts; S.turnDetail = det;
   pts.forEach((v, i) => S.scores[i] += v);
-  const best = Math.max(0, ...det.flat());
-  sfx('reveal', best);
-  buzz(best === 3 ? [40, 60, 90] : best > 0 ? [30] : [15, 40, 15]);
+  S.revealDone = false;
   S.phase = 'reveal';
   render();
+  window.scrollTo(0, 0);
 }
 
 /* ---------- selection ---------- */
@@ -556,6 +648,8 @@ function updateSel(scroll){
   $('#readout').innerHTML = `<span class="sw" style="background:${cellColor(c,r)}"></span><div><b class="coord" style="padding:0"><bdi dir="ltr">${coord(c,r)}</bdi></b><span class="${taken ? 'err' : 'mute'}" style="min-height:0">${taken ? t('taken') : '&nbsp;'}</span></div>`;
   $$('.pad button').forEach(b => b.disabled = false);
   $('#place').disabled = taken;
+  $$('.mk.ghost', board).forEach(x => x.remove());
+  if (!taken) el.insertAdjacentHTML('beforeend', markerHTML({p:S.cur, k:S.stage === 'g1' ? 1 : 2}, 'ghost pop'));
   if (scroll && S.zoom){
     const sc = $('#scroller');
     sc.scrollTo({
@@ -572,6 +666,7 @@ function render(){
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'fa' ? 'rtl' : 'ltr';
   document.title = t('title');
+  if (S.theme) document.documentElement.dataset.theme = S.theme;
   const old = $('#loupe'); if (old) old.remove();
   $('#app').innerHTML = topbar() + screens[S.phase]();
   bindTop();
@@ -581,6 +676,7 @@ function render(){
 
 function bindTop(){
   $('#lang').onclick = () => { S.lang = S.lang === 'fa' ? 'en' : 'fa'; render(); };
+  $('#theme').onclick = () => { S.theme = themeNow() === 'dark' ? 'light' : 'dark'; render(); };
   $('#snd').onclick = () => { S.sound = !S.sound; render(); if (S.sound){ sfx('go'); buzz(15); } };
   const q = $('#quit');
   if (q) q.onclick = () => { S.quit = true; render(); };
@@ -595,8 +691,9 @@ function bindSetup(){
   const h = cellEl(board, S.hero.c, S.hero.r);
   h.classList.add('tgt', 'pulse');
   $$('input[data-i]').forEach(inp => inp.addEventListener('input', () => { S.names[+inp.dataset.i] = inp.value; }));
-  $$('[data-rm]').forEach(b => b.onclick = () => { if (S.names.length > 3){ S.names.splice(+b.dataset.rm, 1); render(); } });
-  $('#add').onclick = () => { if (S.names.length < 10){ S.names.push(''); render(); const ins = $$('input[data-i]'); ins[ins.length-1].focus(); } };
+  $$('[data-sh]').forEach(b => b.onclick = () => { cycleShape(+b.dataset.sh); sfx('tick'); buzz(8); render(); });
+  $$('[data-rm]').forEach(b => b.onclick = () => { if (S.names.length > 3){ const i = +b.dataset.rm; S.names.splice(i, 1); S.shapes.splice(i, 1); render(); } });
+  $('#add').onclick = () => { if (S.names.length < 10){ S.names.push(''); S.shapes.push(freeShape()); render(); const ins = $$('input[data-i]'); ins[ins.length-1].focus(); } };
   $('#rm').onclick = () => { S.rounds = Math.max(1, S.rounds - 1); render(); };
   $('#rp').onclick = () => { S.rounds = Math.min(5, S.rounds + 1); render(); };
   $('#ir').onchange = e => { S.ir = e.target.checked; };
@@ -679,18 +776,61 @@ function bindGuess(){
   if (S.sel) updateSel(false);
 }
 
+let revTimers = [];
+function clearRev(){ revTimers.forEach(clearTimeout); revTimers = []; }
 function bindReveal(){
+  clearRev();
   const board = $('#board');
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
-    if (dist({c, r}, S.target) > 2) cellEl(board, c, r).classList.add('dim');
-  }
-  S.markers.forEach(m => addMarker(board, m));
-  cellEl(board, S.target.c, S.target.r).classList.add('tgt');
+  const cells = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) cells.push({el: cellEl(board, c, r), d: dist({c, r}, S.target)});
+  const mk = S.markers.map(m => {
+    const cell = cellEl(board, m.c, m.r);
+    cell.insertAdjacentHTML('beforeend', markerHTML(m));
+    return {el: cell.lastElementChild, pts: ptsFor(dist(m, S.target))};
+  });
+  const tgtEl = cellEl(board, S.target.c, S.target.r);
+  const show = () => {
+    $('#rvsw').classList.remove('hid');
+    $('#rvtb').classList.remove('hid');
+    const late = $('#rvlate'); if (late) late.classList.remove('hid');
+    $('#rvskip').classList.add('hid');
+    tgtEl.classList.add('tgt');
+  };
   $('#next').onclick = () => {
+    clearRev();
     S.turn++;
     if (S.turn >= S.n * S.rounds){ S.phase = 'final'; render(); sfx('win'); buzz([30, 50, 30, 50, 90]); window.scrollTo(0, 0); }
     else { beginTurn(); window.scrollTo(0, 0); }
   };
+  if (S.revealDone){
+    cells.forEach(x => { if (x.d > 2) x.el.classList.add('dim'); });
+    show();
+    return;
+  }
+  /* Staged reveal: dim everything, light the 5x5 area around the secret square,
+     show the color, then flash each marker from worst to best with its own sound. */
+  cells.forEach(x => x.el.classList.add('dim'));
+  const best = Math.max(0, ...mk.map(x => x.pts));
+  const finish = () => {
+    if (S.revealDone) return;
+    clearRev();
+    S.revealDone = true;
+    cells.forEach(x => { if (x.d <= 2) x.el.classList.add('lift'); });
+    show();
+  };
+  $('#rv').addEventListener('click', finish);
+  if (reduceMotion()){ finish(); sfx('reveal', best); return; }
+  const at = (ms, fn) => revTimers.push(setTimeout(fn, ms));
+  at(800, () => { cells.forEach(x => { if (x.d <= 2) x.el.classList.add('lift'); }); sfx('whoosh'); buzz(12); });
+  at(1800, () => { $('#rvsw').classList.remove('hid'); tgtEl.classList.add('tgt'); sfx('rev'); buzz(25); });
+  const order = [...mk].sort((a, b) => a.pts - b.pts);
+  const step = Math.max(150, Math.min(380, Math.floor(2600 / Math.max(1, order.length))));
+  order.forEach((x, i) => at(2500 + i * step, () => {
+    x.el.classList.add('flash');
+    sfx(x.pts === 3 ? 'hit3' : x.pts === 2 ? 'hit2' : x.pts === 1 ? 'hit1' : 'miss');
+    if (x.pts) buzz(x.pts * 10);
+  }));
+  at(2500 + order.length * step + 450, () => { finish(); if (best === 3) sfx('reveal', 3); });
 }
 
 function bindFinal(){
@@ -700,7 +840,7 @@ function bindFinal(){
 
 /* ---------- boot (keeps state across republishes) ---------- */
 window.claude?.hot?.snapshot?.(() => JSON.parse(JSON.stringify(S)));
-const boot = d => { if (d && d.phase) Object.assign(S, d); S.quit = false; render(); };
+const boot = d => { if (d && d.phase) Object.assign(S, d); S.quit = false; syncShapes(); render(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot);
 else boot(window.claude?.hot?.data ?? {});
 </script>

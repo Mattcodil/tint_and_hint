@@ -20,6 +20,10 @@ It is a single static file. Open `index.html` in a browser, or serve the folder 
 - Sound and haptics, synthesized in the browser (toggle in the top bar)
 - Touch magnifier: press and drag on the board, release to keep the square
 - Iranian color names (lapis, turquoise, saffron, jade...) shown to the cue-giver as inspiration
+- Player avatars: 10 marker shapes, tap a player's shape in setup to change it
+- Ghost marker preview and a drop animation when placing
+- Staged reveal of the secret color, with a different sound for exact, close and missed guesses (tap to skip)
+- Light and dark theme toggle
 
 ## Ideas
 
