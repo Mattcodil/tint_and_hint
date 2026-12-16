@@ -25,6 +25,17 @@ It is a single static file. Open `index.html` in a browser, or serve the folder 
 - Staged reveal of the secret color, with a different sound for exact, close and missed guesses (tap to skip)
 - Light and dark theme toggle
 
+## Visual identity (v1.2)
+
+- Luxury-toy look: soft round forms, glossy 3D buttons that press down, champagne-gold hairlines
+- Main menu with a 3D logo, floating glossy orbs and a big Play button
+- Ten 3D player pieces (star, gem, flower, crown, rounded cube, heart, moon, orb, hexagon, drop), each with its own color and number
+- The 480 color squares stay flat and true: no gloss or gradient on the board
+- Glass magnifier with a champagne ring, soft zoom on the selected square
+- Reveal wave and sparks, animated score counters, trophy and confetti at the end
+- Light theme (ivory) and a separate dark theme (deep purple with glow)
+- Local stats (games, best score, exact guesses, accuracy)
+
 ## Ideas
 
 - Team mode, daily solo challenge
